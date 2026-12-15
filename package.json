@@ -1,5 +1,5 @@
 {
-  "name": "Notexport",
+  "name": "NoteExport",
   "version": "1.0.0",
   "private": true,
   "type": "module",
@@ -7,9 +7,7 @@
     "dev": "vite --host 127.0.0.1",
     "build": "tsc --noEmit && vite build",
     "tauri": "tauri",
-    "test": "node --experimental-strip-types --test tests/*.test.ts",
-    "prepare:renderer": "node scripts/prepare-local-renderer.mjs",
-    "pretauri": "npm run prepare:renderer"
+    "test": "node --experimental-strip-types --test tests/*.test.ts"
   },
   "dependencies": {
     "@fluentui/react-components": "^9.68.0",
