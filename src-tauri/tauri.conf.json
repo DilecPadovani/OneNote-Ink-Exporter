@@ -33,7 +33,7 @@
     "targets": "all",
     "publisher": "Padovani Dilec",
     "category": "Productivity",
-    "shortDescription": "OneNote notebook export and conversion tool",
+    "shortDescription": "OneNote notebook export to HTML",
     "longDescription": "A desktop application for exporting and converting Microsoft OneNote notebooks to HTML",
     "icon": [
       "icons/32x32.png",
