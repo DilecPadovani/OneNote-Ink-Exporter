@@ -83,7 +83,7 @@ jobs:
           prerelease: false
           args: ${{ matrix.args }}
 
-  publish:
+  publish-github-release:
     name: Publish Release
     needs: build
     runs-on: ubuntu-latest
@@ -97,3 +97,17 @@ jobs:
           gh release edit "$RELEASE_TAG" \
             --repo "$GITHUB_REPOSITORY" \
             --draft=false
+
+  publish-winget:
+    name: Publish to WinGet
+    needs: publish-github-release
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Publish to WinGet
+        uses: vedantmgoyal9/winget-releaser@main
+        with:
+          identifier: org.Notexport.desktop
+          installers-regex: '\.msi$'
+          release-tag: ${{ github.ref_name }}
+          token: ${{ secrets.WINGET_token }}
