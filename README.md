@@ -18,6 +18,43 @@ NoteExport is a free, open-source desktop application for exporting Microsoft On
 - [onenote.rs](https://github.com/msiemens/onenote.rs) — Parsing and extracting the binary content from Microsoft OneNote proprietary files.
 - [one2html](https://github.com/msiemens/one2html) — Converting OneNote content into HTML to preserve handwritten ink, drawings, images, text formatting and the original page layout, making your notes accessible outside OneNote. Exported HTML can also be printed to PDF using a web browser.
 
+
+<h2>Demonstrations</h2>
+
+<table>
+    <tr>  
+      <td align="center" width="50%">
+        <b>The app can connect to onenote to retrieve user's Notebooks</b>
+        <br>
+        <i align="center" style="color: gray;">it is required for OneNote to be installed</i>    
+      </td>
+      <td align="center" width="50%">
+        <b>Indipendent .one files can be Drag and Dropped</b>
+      </td>
+  </tr>
+  <tr>  
+      <td align="center" width="50%">
+        <video src="https://github.com/user-attachments/assets/74c2e1f2-c73b-4291-a0b8-32aede55df5d" controls></video>
+      </td>
+      <td align="center" width="50%">
+        <video src="https://github.com/user-attachments/assets/cbd9c9eb-7ea4-4f99-9831-683d732f71ce" controls></video>
+      </td>
+        
+  </tr>
+</tr>
+   <td align="center" width="50%">
+      <b>Each page of a Notebook has it's own HTML. In addition, as seen in the video below, it is possible to have an HTML with a sidebar to select the pages</b>
+    </td>
+    <tr>
+  </tr>
+    <td align="center" width="50%">
+      <video src="https://github.com/user-attachments/assets/5be126c6-62b8-43c7-9cc5-9fec82ad7e2e" controls></video>
+    </td>
+  </tr>
+</table>
+
+
+
 ## Installation
 
 ### Option 1 — GitHub Releases (Windows, maybe macOS in the future)
