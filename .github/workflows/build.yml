@@ -108,7 +108,7 @@ jobs:
       - name: Publish to WinGet
         uses: vedantmgoyal9/winget-releaser@main
         with:
-          identifier: org.Notexport.desktop
+          identifier: org.NoteExport.desktop
           installers-regex: '\.msi$'
           release-tag: ${{ github.ref_name }}
           token: ${{ secrets.WINGET_token }}
