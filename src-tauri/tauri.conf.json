@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "NoteExport",
-  "version": "0.1.4",
-  "identifier": "org.noteexport.desktop",
+  "version": "1.0.0",
+  "identifier": "org.Notexport.desktop",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://127.0.0.1:1420",
@@ -31,6 +31,10 @@
   "bundle": {
     "active": true,
     "targets": "all",
+    "publisher": "Padovani Dilec",
+    "category": "Productivity",
+    "shortDescription": "OneNote notebook export and conversion tool",
+    "longDescription": "A desktop application for exporting and converting Microsoft OneNote notebooks to HTML",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
