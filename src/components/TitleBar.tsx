@@ -2,6 +2,7 @@ import { Button } from '@fluentui/react-components';
 import { WeatherMoon24Regular, WeatherSunny24Regular } from '@fluentui/react-icons';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { desktop } from '../api';
+import appIcon from '../../src-tauri/icons/icon.png';
 
 interface Props {
   dark: boolean;
@@ -10,7 +11,6 @@ interface Props {
   onError: (message: string) => void;
 }
 
-/** Fixed application chrome; the workspace below owns the scrollbar. */
 export function TitleBar({ dark, os, onToggleTheme, onError }: Props) {
   const custom = desktop && !!os && os !== 'macos';
   const drag = custom ? { 'data-tauri-drag-region': true } : {};
@@ -20,7 +20,20 @@ export function TitleBar({ dark, os, onToggleTheme, onError }: Props) {
   return (
     <header className="titlebar" {...drag}>
       <div className="brand" {...drag}>
-        <div className="brand-icon" {...drag}>N<span {...drag}>↗</span></div>
+        <div className="brand-icon" {...drag}>
+          <img
+            src={appIcon}
+            alt=""
+            draggable={false}
+            style={{
+              width: '28px',
+              height: '28px',
+              objectFit: 'contain',
+              display: 'block'
+            }}
+            {...drag}
+          />
+        </div>
         <strong {...drag}>NoteExport</strong>
       </div>
       <div className="titlebar-spacer" {...drag} />
