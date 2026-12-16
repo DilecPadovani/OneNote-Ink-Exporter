@@ -6,6 +6,10 @@ export interface NoteNode {
   path: string;
   children: NoteNode[];
 }
+export function isRemoteNotebook({ kind, path }: Pick<NoteNode, 'kind' | 'path'>): boolean {
+  return kind === 'notebook' && /^(?:(?:onenote:)?https?:\/\/|(?:\\\\|\/\/)(?![?.][\\/]))[^\\/]+/i.test(path);
+}
+
 export type Source =
   | { type: 'file'; path: string }
   | { type: 'live'; id: string; kind: Exclude<Kind, 'group'>; name: string; path: string; pageGuid?: string };

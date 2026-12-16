@@ -2,9 +2,9 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { Button, Input, Spinner } from '@fluentui/react-components';
 import {
   Add20Regular, ChevronDown16Regular, ChevronRight16Regular, Search20Regular,
-  ArrowClockwise20Regular, Notebook20Regular, Folder20Regular, Document20Regular,
+  ArrowClockwise20Regular, Cloud16Regular, Notebook20Regular, Folder20Regular, Document20Regular,
 } from '@fluentui/react-icons';
-import { filterTree, liveJob, flattenNodes, type NoteNode, type Job } from '../model';
+import { isRemoteNotebook, filterTree, liveJob, flattenNodes, type NoteNode, type Job } from '../model';
 
 interface Props {
   nodes: NoteNode[];
@@ -61,7 +61,14 @@ export function NotebookBrowser({ nodes, loading, connected, available, busy, er
               {branch && (open ? <ChevronDown16Regular /> : <ChevronRight16Regular />)}
             </button>
             <Icon className={`tree-icon ${node.kind}`} />
-            <span className="tree-name" title={node.path ? `${breadcrumb} — ${node.path}` : breadcrumb}>{node.name}</span>
+            <div className="tree-label">
+              <span className="tree-name" title={node.path ? `${breadcrumb} — ${node.path}` : breadcrumb}>{node.name}</span>
+              {isRemoteNotebook(node) && (
+                <span className="tree-cloud" role="img" aria-label="Remote notebook" title="Remote notebook">
+                  <Cloud16Regular />
+                </span>
+              )}
+            </div>
             {node.kind !== 'group' && <>
               <input type="checkbox" aria-label={`Select ${node.name}`} disabled={already || disabled}
                 checked={already || selected.has(node.id)} onChange={() => setSelected(previous => toggleMember(previous, node.id))} />

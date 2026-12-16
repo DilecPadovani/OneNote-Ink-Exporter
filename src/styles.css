@@ -216,7 +216,9 @@ button, input, select { font: inherit; }
 .tree-icon.section { color: #4b9b91; }
 .tree-icon.group { color: #bb8a36; }
 .tree-icon.page { color: var(--muted); }
-.tree-name { flex: 1; font-size: 12px; }
+.tree-label { display: flex; align-items: center; gap: 5px; flex: 1; min-width: 0; }
+.tree-cloud { display: flex; flex: none; color: var(--purple); }
+.tree-name { font-size: 12px; }
 .tree-row input { flex: none; width: 15px; height: 15px; accent-color: var(--purple); }
 .tree-row button { flex: none; }
 .empty-message { padding: 18px; text-align: center; }
