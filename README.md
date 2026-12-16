@@ -20,35 +20,48 @@ NoteExport is a free, open-source desktop application for exporting Microsoft On
 
 
 <h2>Demonstrations</h2>
-
 <table>
-    <tr>  
-      <td align="center" width="50%">
-        <b>The app can connect to onenote to retrieve user's Notebooks</b>
-        <br>
-        <i align="center" style="color: gray;">it is required for OneNote to be installed</i>    
-      </td>
-      <td align="center" width="50%">
-        <b>Indipendent .one files can be Drag and Dropped</b>
-      </td>
-  </tr>
-  <tr>  
-      <td align="center" width="50%">
-        <video src="https://github.com/user-attachments/assets/74c2e1f2-c73b-4291-a0b8-32aede55df5d" controls></video>
-      </td>
-      <td align="center" width="50%">
-        <video src="https://github.com/user-attachments/assets/cbd9c9eb-7ea4-4f99-9831-683d732f71ce" controls></video>
-      </td>
-        
-  </tr>
-</tr>
-   <td align="center" width="50%">
-      <b>Each page of a Notebook has it's own HTML. In addition, as seen in the video below, it is possible to have an HTML with a sidebar to select the pages</b>
-    </td>
-    <tr>
-  </tr>
+  <tr>
     <td align="center" width="50%">
+      <b>The app can connect to OneNote to retrieve the user's notebooks</b>
+      <br>
+      <i>OneNote must be installed</i>
+    </td>
+    <td align="center" width="50%">
+      <b>Independent .one files can be dragged and dropped</b>
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <video src="https://github.com/user-attachments/assets/74c2e1f2-c73b-4291-a0b8-32aede55df5d" controls></video>
+    </td>
+    <td align="center">
+      <video src="https://github.com/user-attachments/assets/cbd9c9eb-7ea4-4f99-9831-683d732f71ce" controls></video>
+    </td>
+  </tr>
+
+  <tr>
+    <td align="center" colspan="2">
+      <b>Each page of a notebook has its own HTML file. 
+      Alternatively, a single HTML file with a navigation sidebar 
+      can be generated to browse all pages.</b>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" colspan="2">
       <video src="https://github.com/user-attachments/assets/5be126c6-62b8-43c7-9cc5-9fec82ad7e2e" controls></video>
+    </td>
+  </tr>
+
+  <tr>
+    <td align="center" colspan="2">
+      <b>Comparison between the original OneNote notebook (right)
+      and the converted HTML (left)</b>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" colspan="2">
+      <img width="50%" alt="Original OneNote" src="https://github.com/user-attachments/assets/f5f64af4-a72c-4662-9937-cf61d2feeada" /><img width="50%" alt="Converted HTML" src="https://github.com/user-attachments/assets/a235c947-742a-4aff-9aee-1fbfc51d6c50" />
     </td>
   </tr>
 </table>
