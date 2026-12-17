@@ -46,10 +46,10 @@ export function Queue({ jobs, busy, canBrowse, onBrowse, onClear, onRemove, onRe
             <tr key={job.key}>
               <td>
                 <div className="job-title">
-                  {job.source.type === 'live' ? <Notebook20Regular /> : <Document20Regular />}
+                  {job.source.type === 'onenote' ? <Notebook20Regular /> : <Document20Regular />}
                   <span title={job.name}>{job.name}</span>
                 </div>
-                <div className="job-path" title={job.detail}>{job.source.type === 'live' ? `${job.source.kind} · ` : ''}{job.detail}</div>
+                <div className="job-path" title={job.detail}>{job.source.type === 'onenote' ? `${job.source.kind} · ` : ''}{job.detail}</div>
                 {job.error && <p className="error-text job-message">{job.error}</p>}
                 {job.result && <p className="job-message muted" title={job.result}>Saved: {job.result}</p>}
               </td>

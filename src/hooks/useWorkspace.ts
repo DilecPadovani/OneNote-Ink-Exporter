@@ -97,7 +97,7 @@ export function useWorkspace() {
     const errors: string[] = [];
     try {
       for (const job of incoming) {
-        if (job.source.type === 'live' && job.source.kind === 'page') {
+        if (job.source.type === 'onenote' && job.source.kind === 'page') {
           try {
             const pageGuid = await api.resolvePageGuid(job.source.id);
             ready.push({ ...job, source: { ...job.source, pageGuid } });
