@@ -36,8 +36,23 @@ export function NotebookBrowser({ nodes, loading, connected, available, busy, er
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const filtered = useMemo(() => filterTree(nodes, query), [nodes, query]);
   const all = useMemo(() => flattenNodes(nodes), [nodes]);
+  const selectableNotebooks = all.filter(({ node }) => node.kind === 'notebook' && !queued.has(`live:${node.id}`));
+  const allNotebooksSelected = selectableNotebooks.length > 0
+    && selectableNotebooks.every(({ node }) => selected.has(node.id));
   const selection = all.filter(({ node }) => selected.has(node.id) && node.kind !== 'group' && !queued.has(`live:${node.id}`));
   const disabled = busy || loading;
+
+  function toggleAllNotebooks() {
+    const notebookIds = selectableNotebooks.map(({ node }) => node.id);
+    setSelected(previous => {
+      const next = new Set(previous);
+      for (const id of notebookIds) {
+        if (allNotebooksSelected) next.delete(id);
+        else next.add(id);
+      }
+      return next;
+    });
+  }
 
   function addSelection() {
     onAdd(selection.map(({ node, breadcrumb }) => liveJob(node, breadcrumb)).filter((job): job is Job => job !== null));
@@ -122,6 +137,8 @@ export function NotebookBrowser({ nodes, loading, connected, available, busy, er
       {available && connected && <div className="browser-controls">
         <Input aria-label="Search notebooks, sections and pages" value={query} onChange={(_, data) => setQuery(data.value)}
           placeholder="Search notebooks, sections, pages" contentBefore={<Search20Regular />} />
+        <Button appearance="subtle" disabled={!selectableNotebooks.length || disabled || !!error}
+          onClick={toggleAllNotebooks}>{allNotebooksSelected ? 'Deselect all notebooks' : 'Select all notebooks'}</Button>
       </div>}
       {renderBody()}
       {available && connected && <div className="browser-footer">
