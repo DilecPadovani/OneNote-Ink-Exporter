@@ -192,7 +192,7 @@ pub fn convert(source: Source, output: &str) -> Result<String, String> {
                 // Create a temporary directory.
                 let temp = tempfile::tempdir().map_err(|e| e.to_string())?;
 
-                let temp_path = temp.path().join(format!("export.{extension}"));
+                let temp_path = temp.path().join(format!("export{name}.{extension}"));
 
                 // Export the remote item using OneNote COM.
                 crate::onenote::publish(

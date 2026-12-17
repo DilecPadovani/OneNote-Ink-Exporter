@@ -35,24 +35,37 @@ try {
             $target = [string]$req.path
             $format = [int]$req.format
 
-            # 0 = .one, 1 = .onepkg
-            try {
-                $app.Publish($id, $target, $format, '')
-            }
-            catch {
-                throw "Publish failed. ID='$id', Format=$format, Target='$target'. Error: $($_.Exception.Message)"
+            if ($format -notin @(0, 1)) {
+                throw "Unsupported export format: $format"
             }
 
-            # Run after $app.Publish(...)
+            if (Test-Path -LiteralPath $target) {
+                throw "Export target already exists: $target"
+            }
 
-            $deadline = [DateTime]::UtcNow.AddMinutes(5)
+            # Measure OneNote's export time
+            $sw = [System.Diagnostics.Stopwatch]::StartNew()
+
+            [Console]::Error.WriteLine("Starting OneNote Publish...")
+
+            $app.Publish($id, $target, $format, '')
+
+            [Console]::Error.WriteLine(
+                "Publish returned after $($sw.Elapsed.TotalSeconds) seconds"
+            )
+
+            # Check that the exported file is ready
+            $deadline = [DateTime]::UtcNow.AddSeconds(60)
             $lastSize = -1L
             $stableChecks = 0
             $ready = $false
 
             while ([DateTime]::UtcNow -lt $deadline) {
-                try {
-                    if (Test-Path -LiteralPath $target -PathType Leaf) {
+
+                if (Test-Path -LiteralPath $target -PathType Leaf) {
+                    $fs = $null
+
+                    try {
                         $fs = [System.IO.File]::Open(
                             $target,
                             [System.IO.FileMode]::Open,
@@ -60,10 +73,16 @@ try {
                             [System.IO.FileShare]::ReadWrite
                         )
 
-                        try {
-                            $size = $fs.Length
+                        $size = $fs.Length
+                        $valid = $false
 
-                            if ($size -ge 12) {
+                        if ($format -eq 0) {
+                            # Native .one file: check size stability
+                            $valid = $size -ge 16
+                        }
+                        else {
+                            # .onepkg: verify CAB header and declared size
+                            if ($size -ge 36) {
                                 $header = New-Object byte[] 12
                                 $read = $fs.Read($header, 0, 12)
 
@@ -71,36 +90,45 @@ try {
                                     $signature = [System.Text.Encoding]::ASCII.GetString(
                                         $header, 0, 4
                                     )
+
                                     $expected = [System.BitConverter]::ToUInt32(
                                         $header, 8
                                     )
 
-                                    if ($signature -eq 'MSCF' -and
+                                    $valid = (
+                                        $signature -eq 'MSCF' -and
                                         $expected -ge 36 -and
-                                        $size -ge $expected -and
-                                        $size -eq $lastSize) {
-                                        $stableChecks++
-                                    }
-                                    else {
-                                        $stableChecks = 0
-                                    }
-
-                                    if ($stableChecks -ge 6) {
-                                        $ready = $true
-                                        break
-                                    }
+                                        $size -ge $expected
+                                    )
                                 }
                             }
-
-                            $lastSize = $size
                         }
-                        finally {
+
+                        if ($valid -and $size -eq $lastSize) {
+                            $stableChecks++
+                        }
+                        else {
+                            $stableChecks = 0
+                        }
+
+                        $lastSize = $size
+
+                        if ($stableChecks -ge 3) {
+                            $ready = $true
+                        }
+                    }
+                    catch [System.IO.IOException] {
+                        $stableChecks = 0
+                    }
+                    finally {
+                        if ($null -ne $fs) {
                             $fs.Dispose()
                         }
                     }
-                }
-                catch [System.IO.IOException] {
-                    $stableChecks = 0
+
+                    if ($ready) {
+                        break
+                    }
                 }
 
                 Start-Sleep -Milliseconds 500
@@ -110,21 +138,13 @@ try {
                 throw "OneNote export did not become ready: $target"
             }
 
-
-            # Wait briefly for OneNote to create the file
-            for ($i = 0; $i -lt 40; $i++) {
-                if (Test-Path -LiteralPath $target -PathType Leaf) {
-                    break
-                }
-                Start-Sleep -Milliseconds 500
-            }
-
-            if (-not (Test-Path -LiteralPath $target -PathType Leaf)) {
-                throw "Publish did not create the file: $target"
-            }
+            [Console]::Error.WriteLine(
+                "Export ready after $($sw.Elapsed.TotalSeconds) seconds"
+            )
 
             $payload = $target
         }
+
 
         default {
             throw "Unknown bridge operation: $($req.operation)"
