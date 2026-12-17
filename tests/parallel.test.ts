@@ -1,8 +1,44 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {runParallel, workerLimit} from '../src/parallel.ts';
+import {runExports, runParallel, workerLimit} from '../src/parallel.ts';
+import {fileJobs, liveJob} from '../src/model.ts';
 
 const tick = () => new Promise<void>(resolve => setImmediate(resolve));
+
+test('cloud exports wait in FIFO order through success and failure while local workers advance', async () => {
+  const live = (id: string, path: string) =>
+    liveJob({ id, name: id, path, kind: 'section', children: [] }, '')!;
+  const jobs = [
+    live('A', 'https://example.org/A'),
+    live('local', 'C:\\Notes\\local.one'),
+    live('B', 'HTTP://example.org/B'),
+    ...fileJobs(['https://example.org/direct.one', 'last.one']),
+    live('C', 'onenote:https://example.org/C'),
+  ];
+  const started: string[] = [];
+  const settled: string[] = [];
+  const release = new Map<string, () => void>();
+  const run = runExports(jobs, 2, async ({name}) => {
+    started.push(name);
+    await new Promise<void>(resolve => release.set(name, resolve));
+    if (name === 'B') throw new Error('failed');
+    return name;
+  }, job => settled.push(job.name));
+  assert.deepEqual(started, ['local', 'direct.one', 'A']);
+  release.get('local')!();
+  await tick();
+  assert.deepEqual(started.slice(3), ['last.one']);
+  release.get('A')!();
+  await tick();
+  assert.deepEqual(started.slice(4), ['B']);
+  release.get('B')!();
+  await tick();
+  assert.deepEqual(started.slice(5), ['C']);
+  for (const name of ['C', 'direct.one', 'last.one']) release.get(name)!();
+  const results = await run;
+  assert.equal(results.filter(result => result.status === 'rejected').length, 1);
+  assert.deepEqual(settled.sort(), jobs.map(job => job.name).sort());
+});
 
 test('limits simultaneous work and starts the next job as soon as a slot frees', async () => {
   const started: number[] = [];

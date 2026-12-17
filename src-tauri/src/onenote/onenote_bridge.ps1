@@ -8,6 +8,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $app = $null
+$publishMutex = $null
+$ownsPublishMutex = $false
 
 try {
     # Read request from Rust
@@ -41,6 +43,19 @@ try {
 
             if (Test-Path -LiteralPath $target) {
                 throw "Export target already exists: $target"
+            }
+
+            # Coordinate bridge processes until the exported file passes readiness checks.
+            $publishMutex = [System.Threading.Mutex]::new($false, 'Local\NoteExport_OneNotePublish')
+            try {
+                $ownsPublishMutex = $publishMutex.WaitOne([TimeSpan]::FromMinutes(5))
+            }
+            catch [System.Threading.AbandonedMutexException] {
+                # WaitOne transfers ownership when the previous process exits unexpectedly.
+                $ownsPublishMutex = $true
+            }
+            if (-not $ownsPublishMutex) {
+                throw "Timed out waiting for the OneNote Publish lock"
             }
 
             # Measure OneNote's export time
@@ -160,6 +175,13 @@ try {
     exit 1
 
 } finally {
+    if ($null -ne $publishMutex) {
+        try {
+            if ($ownsPublishMutex) { $publishMutex.ReleaseMutex() }
+        } finally {
+            $publishMutex.Dispose()
+        }
+    }
     if ($null -ne $app) {
         [void][System.Runtime.InteropServices.Marshal]::ReleaseComObject($app)
     }

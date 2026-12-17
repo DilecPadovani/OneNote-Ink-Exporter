@@ -26,7 +26,7 @@ export function ExportFooter({
 }: Props) {
   const progressText = resolving
     ? 'Resolving selected page IDs…'
-    : `${progress.done} / ${progress.total} finished · ${active} active / ${workers} workers`;
+    : `${progress.done} / ${progress.total} finished · ${active} active`;
 
   return (
     <footer className="export-footer" aria-label="Export settings">
@@ -47,7 +47,7 @@ export function ExportFooter({
           </div>
         </div>
         <div className="field worker-field">
-          <label htmlFor="workers">Parallel conversions</label>
+          <label htmlFor="workers" title="Cloud OneNote exports run separately, one at a time.">Local workers</label>
           <select id="workers" value={workers} disabled={locked}
             onChange={event => onWorkersChange(Number(event.target.value))}>
             {Array.from({ length: maxWorkers }, (_, i) => (

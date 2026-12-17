@@ -10,6 +10,7 @@ mod powershell;
 #[cfg(target_os = "windows")]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Backend {
+    #[allow(dead_code)]
     Native,
     PowerShell,
 }

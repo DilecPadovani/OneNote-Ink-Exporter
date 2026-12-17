@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as api from '../api';
 import { fileJobs, mergeJobs, supported, type Job, type NoteNode } from '../model';
-import { runParallel, workerLimit } from '../parallel';
+import { runExports, workerLimit } from '../parallel';
 
 const message = (error: unknown) => String(error);
 const maxWorkers = workerLimit(navigator.hardwareConcurrency || 1);
@@ -149,7 +149,7 @@ export function useWorkspace() {
     const started = performance.now();
     setProgress({ done: 0, total: pending.length });
     try {
-      const results = await runParallel(pending, workers, job => {
+      const results = await runExports(pending, workers, job => {
         patch(job.key, { status: 'running', error: undefined, result: undefined });
         return api.convert(job.source, output);
       }, (job, result) => {
