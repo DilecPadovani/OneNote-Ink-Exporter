@@ -1,5 +1,5 @@
 //! Read-only Windows desktop integration. Local file conversion is independent of COM.
-use crate::model::{Kind, NoteNode};
+use crate::model::{Kind, NoteNode, PublishFormat};
 
 #[cfg(target_os = "windows")]
 mod native;
@@ -16,22 +16,6 @@ enum Backend {
 
 #[cfg(target_os = "windows")]
 impl Backend {
-    fn parse(value: Option<&str>) -> Result<Self, String> {
-        match value {
-            Some("native") => Ok(Self::Native),
-            None | Some("powershell") => Ok(Self::PowerShell),
-            Some(_) => Err("NOTEEXPORT_ONENOTE_BACKEND must be native or powershell.".into()),
-        }
-    }
-
-    fn selected() -> Result<Self, String> {
-        match std::env::var("NOTEEXPORT_ONENOTE_BACKEND") {
-            Ok(value) => Self::parse(Some(&value)),
-            Err(std::env::VarError::NotPresent) => Self::parse(None),
-            Err(e) => Err(format!("Invalid NOTEEXPORT_ONENOTE_BACKEND: {e}")),
-        }
-    }
-
     fn hierarchy(self) -> Result<String, String> {
         match self {
             Self::Native => native::hierarchy(),
@@ -43,6 +27,13 @@ impl Backend {
         match self {
             Self::Native => native::hyperlink(id),
             Self::PowerShell => powershell::hyperlink(id),
+        }
+    }
+
+    fn publish(self, id: &str, output: &std::path::Path, kind: Kind) -> Result<(), String> {
+        match self {
+            Self::Native => native::publish(id, output, kind),
+            Self::PowerShell => powershell::publish(id, output, kind),
         }
     }
 }
@@ -103,11 +94,15 @@ fn parse_hierarchy(xml: &str) -> Result<Vec<NoteNode>, String> {
 
 #[cfg(target_os = "windows")]
 pub fn list_notebooks() -> Result<Vec<NoteNode>, String> {
-    parse_hierarchy(&Backend::selected()?.hierarchy()?)
+    parse_hierarchy(&Backend::PowerShell.hierarchy()?)
 }
 #[cfg(not(target_os = "windows"))]
 pub fn list_notebooks() -> Result<Vec<NoteNode>, String> {
     Err("Live OneNote Desktop browsing is available only on native Windows. Add local or exported files instead.".into())
+}
+
+pub fn publish(id: &str, path: &str, kind: Kind) -> Result<(), String> {
+    Backend::PowerShell.publish(id, std::path::Path::new(path), kind)
 }
 
 // A COM hierarchy ID is not necessarily the stable GUID stored in the .one file.
@@ -143,7 +138,7 @@ pub fn page_guid(id: &str) -> Result<String, String> {
     if id.trim().is_empty() {
         return Err("Missing OneNote page ID.".into());
     }
-    page_guid_from_link(&Backend::selected()?.hyperlink(id)?)
+    page_guid_from_link(&Backend::PowerShell.hyperlink(id)?)
 }
 #[cfg(not(target_os = "windows"))]
 pub fn page_guid(_: &str) -> Result<String, String> {
@@ -153,17 +148,17 @@ pub fn page_guid(_: &str) -> Result<String, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    #[cfg(target_os = "windows")]
-    #[test]
-    fn backend_defaults_to_powershell_and_allows_native() {
-        assert_eq!(Backend::parse(None).unwrap(), Backend::PowerShell);
-        assert_eq!(Backend::parse(Some("native")).unwrap(), Backend::Native);
-        assert_eq!(
-            Backend::parse(Some("powershell")).unwrap(),
-            Backend::PowerShell
-        );
-        assert!(Backend::parse(Some("typo")).is_err());
-    }
+    // #[cfg(target_os = "windows")]
+    // #[test]
+    // fn backend_defaults_to_powershell_and_allows_native() {
+    //     assert_eq!(Backend::parse(None).unwrap(), Backend::PowerShell);
+    //     assert_eq!(Backend::parse(Some("native")).unwrap(), Backend::Native);
+    //     assert_eq!(
+    //         Backend::parse(Some("powershell")).unwrap(),
+    //         Backend::PowerShell
+    //     );
+    //     assert!(Backend::parse(Some("typo")).is_err());
+    // }
 
     #[test]
     fn link_guid_is_not_hierarchy_id() {

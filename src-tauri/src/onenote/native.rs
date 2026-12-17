@@ -193,31 +193,11 @@ pub(super) fn hyperlink(id: &str) -> Result<String, String> {
     })
 }
 
-pub(super) fn publish(
-    id: &str,
-    kind: crate::model::Kind,
-    format: crate::model::PublishFormat,
-    output: &Path,
-) -> Result<(), String> {
-    // Check unsupported combinations.
-    match (kind, format) {
-        // Section groups are not exported recursively, only their sections.
-        (Kind::Group, _) => {
-            return Err("Export section groups recursively".into());
-        }
-
-        // Individual pages are exported as .one, not .onepkg
-        (Kind::Page, PublishFormat::OneNotePackage) => {
-            return Err("Use .one for individual pages, not .onepkg".into());
-        }
-
-        // Notebooks are exported as .onepkg, not .one
-        (Kind::Notebook, PublishFormat::OneNote) => {
-            return Err("Export notebooks as .onepkg".into());
-        }
-
-        _ => {}
-    }
+pub(super) fn publish(id: &str, output: &Path, kind: crate::model::Kind) -> Result<(), String> {
+    let format = match kind {
+        Kind::Notebook => PublishFormat::OneNotePackage,
+        Kind::Group | Kind::Section | Kind::Page => PublishFormat::OneNote,
+    };
 
     if !output.is_absolute() {
         return Err("Output path must be absolute".into());

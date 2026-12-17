@@ -31,6 +31,12 @@ fn safe_name(name: &str) -> String {
     )
 }
 
+fn is_remote_path(path: &str) -> bool {
+    url::Url::parse(path.trim())
+        .map(|url| matches!(url.scheme(), "http" | "https"))
+        .unwrap_or(false)
+}
+
 fn allocate_output(root: &Path, label: &str) -> Result<PathBuf, String> {
     let stem = safe_name(label);
     for i in 1..=10_000 {
@@ -140,6 +146,7 @@ pub fn convert(source: Source, output: &str) -> Result<String, String> {
     if !root.is_absolute() || !root.is_dir() {
         return Err("Choose an existing, absolute output folder.".into());
     }
+
     let (input, page_guid, label) = match source {
         Source::File { path } => {
             let path = PathBuf::from(path);
@@ -161,12 +168,54 @@ pub fn convert(source: Source, output: &str) -> Result<String, String> {
             (path, None, label)
         }
         Source::OneNote {
+            id,
             kind,
             name,
             path,
             page_guid,
-            ..
         } => {
+            // Check whether the OneNote path is remote.
+            let remote = url::Url::parse(path.trim())
+                .map(|url| matches!(url.scheme(), "http" | "https"))
+                .unwrap_or(false);
+
+            if remote {
+                // Choose the native OneNote binary format.
+                let extension = match kind {
+                    Kind::Notebook => "onepkg",
+                    Kind::Section | Kind::Page => "one",
+                    Kind::Group => {
+                        return Err("Section group export is not implemented.".into());
+                    }
+                };
+
+                // Create a temporary directory.
+                let temp = tempfile::tempdir().map_err(|e| e.to_string())?;
+
+                let temp_path = temp.path().join(format!("export.{extension}"));
+
+                // Export the remote item using OneNote COM.
+                crate::onenote::publish(
+                    &id,
+                    &temp_path
+                        .to_str()
+                        .ok_or("Failed to convert temp path to string")?,
+                    kind,
+                )?;
+
+                // Restart convert() with the local temporary path.
+                return convert(
+                    Source::OneNote {
+                        id,
+                        kind,
+                        name,
+                        path: temp_path.to_string_lossy().into_owned(),
+                        page_guid,
+                    },
+                    output,
+                );
+            }
+
             let input = resolve_live_path(&path, kind)?;
             // The queue already resolved the stable page GUID. No COM in this module.
             let guid = if kind == Kind::Page {

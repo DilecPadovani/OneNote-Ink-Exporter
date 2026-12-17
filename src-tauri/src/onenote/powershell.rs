@@ -1,4 +1,6 @@
 //! Windows metadata discovery. No export or page-content calls.
+use crate::model::Kind;
+use std::path::Path;
 
 fn bridge(request: serde_json::Value) -> Result<String, String> {
     use std::os::windows::process::CommandExt;
@@ -47,4 +49,51 @@ pub(super) fn hierarchy() -> Result<String, String> {
 
 pub(super) fn hyperlink(id: &str) -> Result<String, String> {
     bridge(serde_json::json!({"operation":"hyperlink", "id":id}))
+}
+
+pub(super) fn publish(id: &str, output: &Path, kind: Kind) -> Result<(), String> {
+    // Select the native OneNote binary format.
+    let format = match kind {
+        Kind::Notebook => 1,             // .onepkg
+        Kind::Section | Kind::Page => 0, // .one
+
+        Kind::Group => {
+            return Err("Section group export requires exporting its sections.".into());
+        }
+    };
+
+    if !output.is_absolute() {
+        return Err("Output path must be absolute.".into());
+    }
+
+    if output.exists() {
+        return Err("Output already exists.".into());
+    }
+
+    let path = output.to_str().ok_or("Output path is not valid UTF-8.")?;
+
+    let expected_extension = if format == 1 { "onepkg" } else { "one" };
+
+    if !output
+        .extension()
+        .and_then(|ext| ext.to_str())
+        .is_some_and(|ext| ext.eq_ignore_ascii_case(expected_extension))
+    {
+        return Err(format!("Expected a .{expected_extension} output file."));
+    }
+
+    // Invoke the existing PowerShell bridge.
+    bridge(serde_json::json!({
+        "operation": "publish",
+        "id": id,
+        "path": path,
+        "format": format as i32
+    }))
+    .map_err(|e| format!("OneNote powershell bridge failed: {e}"))?;
+    // Verify that OneNote created the binary file.
+    if !output.is_file() {
+        return Err("OneNote did not create the published file.".into());
+    }
+
+    Ok(())
 }

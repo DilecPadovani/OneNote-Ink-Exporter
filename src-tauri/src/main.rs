@@ -10,6 +10,7 @@ fn platform() -> &'static str {
     std::env::consts::OS
 }
 
+// load the notebook hierarchy with level 4 (pages) from OneNote COM, parse it, and return it to the frontend
 #[tauri::command]
 async fn list_notebooks() -> Result<Vec<NoteNode>, String> {
     tauri::async_runtime::spawn_blocking(onenote::list_notebooks)

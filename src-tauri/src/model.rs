@@ -30,7 +30,7 @@ pub enum Source {
     // This represents something selected from the notebook hierarchy discovered through OneNote COM.
     OneNote {
         #[serde(rename = "id")]
-        _id: String,
+        id: String,
         kind: Kind,
         name: String,
         path: String,

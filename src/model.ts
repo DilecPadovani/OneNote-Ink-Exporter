@@ -12,7 +12,7 @@ export function isRemoteNotebook({ kind, path }: Pick<NoteNode, 'kind' | 'path'>
 
 export type Source =
   | { type: 'file'; path: string }
-  | { type: 'live'; id: string; kind: Exclude<Kind, 'group'>; name: string; path: string; pageGuid?: string };
+  | { type: 'onenote'; id: string; kind: Exclude<Kind, 'group'>; name: string; path: string; pageGuid?: string };
 export type Status = 'ready' | 'running' | 'done' | 'error';
 export interface Job {
   key: string;
@@ -43,7 +43,7 @@ export function liveJob(node: NoteNode, breadcrumb: string): Job | null {
   return {
     key: `live:${node.id}`, name: node.name,
     detail: node.path ? `${breadcrumb} — ${node.path}` : breadcrumb,
-    source: { type: 'live', id: node.id, kind: node.kind, name: node.name, path: node.path },
+    source: { type: 'onenote', id: node.id, kind: node.kind, name: node.name, path: node.path },
     status: 'ready',
   };
 }
