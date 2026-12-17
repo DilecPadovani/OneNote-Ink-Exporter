@@ -9,7 +9,7 @@ export const hierarchy = () => invoke<NoteNode[]>('list_notebooks');
 export const resolvePageGuid = (id: string) => invoke<string>('resolve_page_guid', { id });
 export const convert = (source: Source, output: string) => invoke<string>('convert_item', { source, output });
 export const reveal = (path: string) => invoke<void>('open_folder', { path });
-
+ 
 export async function pickFiles(): Promise<string[]> {
   const selected = await open({
     multiple: true, directory: false,
@@ -23,9 +23,15 @@ export async function pickFolder(): Promise<string | null> {
   return typeof selected === 'string' ? selected : null;
 }
 
-export function watchDrop(onPaths: (paths: string[]) => void, onHover: (active: boolean) => void) {
+export function watchDrop(
+  onPaths: (paths: string[]) => void,
+  onHover: (active: boolean) => void
+) {
   return getCurrentWebview().onDragDropEvent(({ payload }) => {
     onHover(payload.type === 'enter' || payload.type === 'over');
-    if (payload.type === 'drop') onPaths(payload.paths);
+
+    if (payload.type === 'drop') {
+      onPaths(payload.paths);
+    }
   });
 }

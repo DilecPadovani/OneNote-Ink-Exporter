@@ -3,26 +3,27 @@
 //! A fresh STA thread owns each COM session. Neither the IDispatch interface
 //! nor any VARIANT/BSTR crosses thread boundaries. The Tauri caller is already
 //! running on a blocking worker, so joining the STA does not block the UI.
+use crate::model::{Kind, PublishFormat};
+use std::path::Path;
 use std::{mem::ManuallyDrop, thread};
 use windows::{
-    core::{BSTR, GUID, IUnknown, PCWSTR, w},
     Win32::System::{
         Com::{
-            CLSCTX_INPROC_SERVER, CLSCTX_LOCAL_SERVER, CLSIDFromProgID,
-            COINIT_APARTMENTTHREADED, COINIT_DISABLE_OLE1DDE, CoCreateInstance,
-            CoInitializeEx, CoUninitialize, DISPATCH_METHOD, DISPPARAMS, EXCEPINFO,
-            IDispatch,
+            CLSCTX_INPROC_SERVER, CLSCTX_LOCAL_SERVER, CLSIDFromProgID, COINIT_APARTMENTTHREADED,
+            COINIT_DISABLE_OLE1DDE, CoCreateInstance, CoInitializeEx, CoUninitialize,
+            DISPATCH_METHOD, DISPPARAMS, EXCEPINFO, IDispatch,
         },
-        Variant::{VARIANT, VARIANT_0, VARIANT_0_0, VARIANT_0_0_0, VARENUM, VT_BSTR, VT_BYREF},
+        Variant::{VARENUM, VARIANT, VARIANT_0, VARIANT_0_0, VARIANT_0_0_0, VT_BSTR, VT_BYREF},
     },
+    core::{BSTR, GUID, IUnknown, PCWSTR, w},
 };
-
 // The documented OneNote 2013 automation enumeration values.
-const HS_PAGES: i32 = 4;
-const XS_2013: i32 = 2;
+const HS_PAGES: i32 = 4; // HierarchyScope.hsPages: include all pages in the hierarchy, not just notebooks/groups/sections.
+const XS_2013: i32 = 2; // XMLSchema.xs2013: use OneNote 2013-specific attributes in the hierarchy XML.
 
 /// Balances every successful CoInitializeEx, including S_FALSE. Never Send.
 struct Apartment(std::marker::PhantomData<std::rc::Rc<()>>);
+
 impl Apartment {
     fn enter() -> Result<Self, String> {
         // SAFETY: this is a freshly spawned OS thread; no prior COM apartment.
@@ -42,7 +43,10 @@ impl Drop for Apartment {
 }
 
 fn com_error(operation: &str, e: &windows::core::Error) -> String {
-    format!("Native OneNote COM {operation}: {e} (HRESULT 0x{:08X})", e.code().0 as u32)
+    format!(
+        "Native OneNote COM {operation}: {e} (HRESULT 0x{:08X})",
+        e.code().0 as u32
+    )
 }
 
 /// Only plain Rust values are permitted to leave the COM thread.
@@ -56,10 +60,13 @@ fn with_onenote<T: Send + 'static>(
             // SAFETY: COM is initialized on this thread. The created interface
             // is dropped before the apartment guard on every return path.
             let app: IDispatch = unsafe {
-                let clsid = CLSIDFromProgID(w!("OneNote.Application"))
-                    .map_err(|e| com_error("CLSIDFromProgID (is OneNote Desktop installed?)", &e))?;
+                let clsid = CLSIDFromProgID(w!("OneNote.Application")).map_err(|e| {
+                    com_error("CLSIDFromProgID (is OneNote Desktop installed?)", &e)
+                })?;
                 CoCreateInstance(
-                    &clsid, None::<&IUnknown>, CLSCTX_LOCAL_SERVER | CLSCTX_INPROC_SERVER,
+                    &clsid,
+                    None::<&IUnknown>,
+                    CLSCTX_LOCAL_SERVER | CLSCTX_INPROC_SERVER,
                 )
                 .map_err(|e| com_error("CoCreateInstance", &e))?
             };
@@ -111,8 +118,16 @@ fn invoke(app: &IDispatch, method: &str, args: &mut [VARIANT]) -> Result<(), Str
     // SAFETY: params and every argument stay alive during this synchronous
     // call; for GetHierarchy its byref BSTR slot also remains alive.
     let result = unsafe {
-        app.Invoke(dispid, &iid_null, LCID, DISPATCH_METHOD, &params,
-            None, Some(&mut exception), Some(&mut bad_arg))
+        app.Invoke(
+            dispid,
+            &iid_null,
+            LCID,
+            DISPATCH_METHOD,
+            &params,
+            None,
+            Some(&mut exception),
+            Some(&mut bad_arg),
+        )
     };
 
     // EXCEPINFO owns three BSTRs in ManuallyDrop fields. Extract them exactly
@@ -132,7 +147,10 @@ fn invoke(app: &IDispatch, method: &str, args: &mut [VARIANT]) -> Result<(), Str
             message.push_str(&format!(": {}", String::from_utf16_lossy(&description)));
         }
         if exception.scode != 0 {
-            message.push_str(&format!(" [OneNote error 0x{:08X}]", exception.scode as u32));
+            message.push_str(&format!(
+                " [OneNote error 0x{:08X}]",
+                exception.scode as u32
+            ));
         }
         if (bad_arg as usize) < args.len() {
             message.push_str(&format!(" [argument {}]", args.len() - bad_arg as usize));
@@ -175,6 +193,63 @@ pub(super) fn hyperlink(id: &str) -> Result<String, String> {
     })
 }
 
+pub(super) fn publish(
+    id: &str,
+    kind: crate::model::Kind,
+    format: crate::model::PublishFormat,
+    output: &Path,
+) -> Result<(), String> {
+    // Check unsupported combinations.
+    match (kind, format) {
+        // Section groups are not exported recursively, only their sections.
+        (Kind::Group, _) => {
+            return Err("Export section groups recursively".into());
+        }
+
+        // Individual pages are exported as .one, not .onepkg
+        (Kind::Page, PublishFormat::OneNotePackage) => {
+            return Err("Use .one for individual pages, not .onepkg".into());
+        }
+
+        // Notebooks are exported as .onepkg, not .one
+        (Kind::Notebook, PublishFormat::OneNote) => {
+            return Err("Export notebooks as .onepkg".into());
+        }
+
+        _ => {}
+    }
+
+    if !output.is_absolute() {
+        return Err("Output path must be absolute".into());
+    }
+
+    if output.exists() {
+        return Err("Output already exists".into());
+    }
+
+    let id = id.to_owned();
+    let output = output.to_path_buf();
+
+    with_onenote(move |app| {
+        let path = output.to_str().ok_or("Invalid UTF-8 output path")?;
+
+        let mut args = [
+            VARIANT::from(BSTR::from(id.as_str())), // object ID
+            VARIANT::from(BSTR::from(path)),        // output path
+            VARIANT::from(format as i32),           // .one vs .onepkg
+            VARIANT::from(BSTR::default()),         // leave format-specific options empty
+        ];
+
+        invoke(app, "Publish", &mut args)?;
+
+        if !output.is_file() {
+            return Err("OneNote did not create the output file".into());
+        }
+
+        Ok(())
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -200,7 +275,10 @@ mod tests {
     fn live_hierarchy_smoke() {
         let xml = hierarchy().expect("Native COM GetHierarchy failed");
         let notebooks = super::super::parse_hierarchy(&xml).expect("Invalid hierarchy XML");
-        assert!(!notebooks.is_empty(), "Open at least one notebook in OneNote first");
+        assert!(
+            !notebooks.is_empty(),
+            "Open at least one notebook in OneNote first"
+        );
         // Avoid printing notebook titles or private note data in test logs.
         println!("Native COM returned {} notebooks", notebooks.len());
     }
